@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) 2018 Tim de Pater
-Copyright (c) 2026 239239xyz (modifications)
+Copyright (c) 2026 mydaoke (modifications)
 
 本镜像修改自 trafex/php-nginx（https://github.com/TrafeX/docker-php-nginx），
 感谢原作者 Tim de Pater。
