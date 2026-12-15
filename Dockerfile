@@ -17,7 +17,7 @@ ARG BASE_TAG
 
 LABEL org.opencontainers.image.title="PHP-FPM & Nginx on Alpine Linux" \
       org.opencontainers.image.description="PHP-FPM + Nginx (Alpine)，追加 ftp / sqlite3 / pdo / pdo_sqlite / ssh2 / zip 扩展" \
-      org.opencontainers.image.source="https://github.com/239239xyz/nps" \
+      org.opencontainers.image.source="https://github.com/mydaoke/nps" \
       org.opencontainers.image.base.name="docker.io/${BASE_IMAGE}:${BASE_TAG}" \
       org.opencontainers.image.licenses="MIT"
 
