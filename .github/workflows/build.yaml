@@ -91,33 +91,18 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: 获取上游版本 tags
-        id: upstream
-        run: |
-          set -euo pipefail
-          base="trafex/php-nginx"
-          tags="$(curl -fsSL "https://hub.docker.com/v2/repositories/${base}/tags?page_size=100&ordering=last_updated" | jq -r '.results[].name')"
-          version="$(printf '%s\n' "$tags" | grep -E '^[0-9]+(\.[0-9]+)*$' | sort -V | tail -n1)"
-          [ -n "${version}" ] || { echo "未找到上游版本 tag"; exit 1; }
-          major="${version%%.*}"
-          minor="$(printf '%s' "$version" | awk -F. '{print $1"."$2}')"
-          echo "上游最新版本: ${version}"
-          versions="$(printf '%s\n' "$version" "$minor" "$major" | awk '!seen[$0]++')"
-          {
-            echo "tags<<EOF"
-            echo "type=raw,value=latest,enable={{is_default_branch}}"
-            while read -r t; do
-              [ -n "$t" ] && echo "type=raw,value=${t}"
-            done <<< "$versions"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
+      - name: 生成日期标签
+        id: date
+        run: echo "tag=v$(TZ=Asia/Shanghai date +%y.%m.%d)" >> "$GITHUB_OUTPUT"
 
       - name: 生成 tags 与 labels
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE_NAME }}
-          tags: ${{ steps.upstream.outputs.tags }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ steps.date.outputs.tag }}
 
       - name: 构建并推送多架构镜像
         id: build
