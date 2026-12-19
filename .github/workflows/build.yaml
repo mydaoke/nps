@@ -93,24 +93,14 @@ jobs:
 
       - name: 更新 Docker Hub 说明
         if: github.ref == 'refs/heads/main'
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          jwt="$(jq -nc --arg u "$DOCKERHUB_USERNAME" --arg p "$DOCKERHUB_TOKEN" '{username:$u,password:$p}' \
-            | curl -fsSL -H 'Content-Type: application/json' --data-binary @- \
-              https://hub.docker.com/v2/users/login/ | jq -r '.token')"
-          payload="$(mktemp)"
-          jq -n --arg desc "PHP-FPM + Nginx (Alpine) 多架构，带 ftp/sqlite3/pdo_sqlite/ssh2/zip，默认 Asia/Shanghai" \
-            --rawfile full README.md '{description:$desc, full_description:$full}' > "$payload"
-          curl -fsSL -X PATCH \
-            -H "Authorization: JWT ${jwt}" \
-            -H 'Content-Type: application/json' \
-            --data-binary @"$payload" \
-            "https://hub.docker.com/v2/repositories/${IMAGE_NAME}/" > /dev/null
-          rm -f "$payload"
-          echo "Docker Hub 说明已更新"
+        continue-on-error: true
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ env.IMAGE_NAME }}
+          short-description: "PHP-FPM + Nginx Alpine 多架构 · ftp/sqlite3/ssh2/zip · Asia/Shanghai"
+          readme-filepath: ./README.md
 
       - name: 生成日期标签
         id: date
