@@ -146,7 +146,7 @@ jobs:
           done
           tz="$(docker run --rm --entrypoint sh "$img" -c 'date +%z')"
           [ "$tz" = "+0800" ] || { echo "系统时区不对: ${tz}"; exit 1; }
-          php_tz="$(docker run --rm --entrypoint "$fpm" "$img" -i | grep -i 'timezone' | head -n1)"
+          php_tz="$(docker run --rm --entrypoint "$fpm" "$img" -i | grep -iE '^(Default timezone|date\.timezone)' | head -n1)"
           echo "PHP 时区: ${php_tz}"
           printf '%s' "$php_tz" | grep -q 'Asia/Shanghai' || { echo "PHP 时区不对: ${php_tz}"; exit 1; }
           echo "扩展检查通过"
