@@ -14,6 +14,7 @@
 | zip | Zip 压缩 |
 
 其余 nginx / php-fpm / supervisord 配置完全沿用上游：文档根 `/var/www/html`，监听 `8080`，以 `nobody` 运行。
+默认时区为 `Asia/Shanghai`（系统时区与 PHP `date.timezone` 均已设置）。
 
 ## 支持的平台
 
@@ -54,7 +55,13 @@ docker run -d -p 80:8080 \
 - cron: "0 3 * * *"
 ```
 
-Dockerfile 不写死 PHP 版本，会从镜像里探测 `php-fpm8x`，上游升到 8.6 也能继续构建；届时记得把 workflow 里 `type=raw,value=8.5` 改成新版本号。
+Dockerfile 不写死 PHP 版本，会从镜像里探测 `php-fpm8x`，上游升到 8.6 也能继续构建。
+
+## 镜像标签
+
+镜像标签跟随上游 `trafex/php-nginx` 的版本标签，不推送 `sha-` 标签。例如上游当前版本为 `3.14.0` 时，会推送：
+
+`latest`、`3.14.0`、`3.14`、`3`
 
 ## 需要配置的 Secrets
 

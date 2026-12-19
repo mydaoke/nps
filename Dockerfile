@@ -11,6 +11,9 @@ ARG BASE_TAG=latest
 
 FROM ${BASE_IMAGE}:${BASE_TAG}
 
+# 默认时区：中国上海
+ENV TZ=Asia/Shanghai
+
 # 在 FROM 之后重新声明，LABEL 里才能用到
 ARG BASE_IMAGE
 ARG BASE_TAG
@@ -37,17 +40,25 @@ RUN set -eux; \
     ver="${fpm##*/php-fpm}"; \
     echo "detected PHP ${ver} (${fpm})"; \
     apk add --no-cache \
+        tzdata \
         "php${ver}-ftp" \
         "php${ver}-sqlite3" \
         "php${ver}-pdo" \
         "php${ver}-pdo_sqlite" \
         "php${ver}-pecl-ssh2" \
         "php${ver}-zip"; \
+    cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime; \
+    echo "Asia/Shanghai" > /etc/timezone; \
+    mkdir -p "/etc/php${ver}/conf.d"; \
+    echo 'date.timezone = "Asia/Shanghai"' > "/etc/php${ver}/conf.d/zz-timezone.ini"; \
     "$fpm" -m > /tmp/php-modules.txt; \
     for m in ftp sqlite3 pdo pdo_sqlite ssh2 zip; do \
         grep -qi "^${m}$" /tmp/php-modules.txt || { echo "扩展 ${m} 未加载"; exit 1; }; \
     done; \
-    rm -f /tmp/php-modules.txt
+    rm -f /tmp/php-modules.txt; \
+    "$fpm" -i > /tmp/php-info.txt; \
+    grep -i 'timezone' /tmp/php-info.txt || true; \
+    rm -f /tmp/php-info.txt
 
 # 回到非特权用户
 USER nobody
