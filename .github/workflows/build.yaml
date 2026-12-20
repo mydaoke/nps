@@ -147,3 +147,45 @@ jobs:
           echo "PHP 时区: ${php_tz}"
           printf '%s' "$php_tz" | grep -q 'Asia/Shanghai' || { echo "PHP 时区不对: ${php_tz}"; exit 1; }
           echo "扩展检查通过"
+
+      - name: 清理旧标签（只保留最近 10 个）
+        continue-on-error: true
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          jwt="$(jq -nc --arg u "$DOCKERHUB_USERNAME" --arg p "$DOCKERHUB_TOKEN" '{username:$u,password:$p}' \
+            | curl -fsSL -H 'Content-Type: application/json' --data-binary @- \
+              https://hub.docker.com/v2/users/login | jq -r '.token')"
+          if [ -z "${jwt}" ] || [ "${jwt}" = "null" ]; then
+            echo "Docker Hub 登录失败"
+            exit 1
+          fi
+
+          page=1
+          all=""
+          while :; do
+            resp="$(curl -fsSL "https://hub.docker.com/v2/repositories/${IMAGE_NAME}/tags/?page_size=100&page=${page}&ordering=last_updated")"
+            all="${all}$(printf '%s' "$resp" | jq -r '.results[] | "\(.last_updated) \(.name)"')"$'\n'
+            next="$(printf '%s' "$resp" | jq -r '.next // empty')"
+            [ -n "$next" ] || break
+            page=$((page + 1))
+          done
+
+          # 按更新时间倒序，前 10 个保留；latest 永远保留
+          to_delete="$(printf '%s' "$all" | grep -v '^$' | sort -r | awk 'NR > 10 {print $2}')"
+          if [ -z "$to_delete" ]; then
+            echo "标签数量不超过 10 个，无需清理"
+            exit 0
+          fi
+          for tag in $to_delete; do
+            if [ "$tag" = "latest" ]; then continue; fi
+            echo "删除旧标签: ${tag}"
+            if curl -fsSL -X DELETE -H "Authorization: JWT ${jwt}" \
+              "https://hub.docker.com/v2/repositories/${IMAGE_NAME}/tags/${tag}/" > /dev/null; then
+              echo "已删除: ${tag}"
+            else
+              echo "删除失败: ${tag}（检查 DOCKERHUB_TOKEN 是否有 Delete 权限）"
+            fi
+          done
